@@ -11,8 +11,8 @@ def make_app(*, version: str | None = None, channel: str | None = None) -> Flask
     @app.get("/")
     def index():
         payload = {"service": "release-lab", "version": build}
-        if lane:
-            payload["channel"] = lane
+        if lane:            payload["channel"] = lane
+            payload["health_path"] = "/health"
         return payload
 
     @app.get("/health")
