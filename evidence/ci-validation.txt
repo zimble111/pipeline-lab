@@ -1,0 +1,21 @@
+CI/CD — подтверждённые прогоны main, 21.12.2026
+
+#6 — успешен: https://github.com/zimble111/pipeline-lab/actions/runs/50887446594
+Коммит: daa88fdd36498b55d908b1d43d106c5052a3f5b7
+GitHub Jobs API: quality 20 с; image 39 с; smoke 17 с.
+
+#7 — успешен: https://github.com/zimble111/pipeline-lab/actions/runs/50887492199
+Коммит: dea06d9df386b6ac423d6368f55c4e60acba5ed0
+GitHub Jobs API: quality 8 с; image 42 с; smoke 14 с.
+Образ прошёл Trivy, опубликован в GHCR и поднят в smoke-job.
+GET /health: {"status":"ok"}
+GET /: {"service":"release-lab","version":"dea06d9df386b6ac423d6368f55c4e60acba5ed0"}
+Проверка /health и соответствия версии: 0,26 с (лог smoke-job).
+
+Замер Buildx по GitHub Jobs API: на первом прогоне 50886855943
+сам шаг build-push занял 14 с; в прогонах #6 и #7 — по 5 с.
+Это наблюдение, не доказательство вклада одного лишь кэша.
+
+JCR: фактические pull-through, promotion и откат не подтверждены.
+Время 0,26 с относится только к HTTP-проверке GitHub Actions,
+не к откату контейнера через Artifactory.
