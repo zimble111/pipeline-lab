@@ -1,0 +1,6 @@
+name: lab-virtual
+services:
+  app:
+    image: ${ARTIFACTORY_DOCKER:-localhost:8081}/docker/${GH_OWNER:?set GH_OWNER}/pipeline-lab:${IMAGE_TAG:-latest}
+    ports:
+      - '127.0.0.1:${LAB_PORT:-8080}:8000'

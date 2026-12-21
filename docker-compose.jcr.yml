@@ -1,0 +1,36 @@
+name: pipeline-artifactory
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: artifactory
+      POSTGRES_DB: artifactory
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?use --env-file}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "artifactory", "-d", "artifactory"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pg:/var/lib/postgresql/data
+  artifactory:
+    image: releases-docker.jfrog.io/jfrog/artifactory-jcr:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      JF_JFCONNECT_ENABLED: 'false'
+      JF_SHARED_DATABASE_TYPE: postgresql
+      JF_SHARED_DATABASE_DRIVER: org.postgresql.Driver
+      JF_SHARED_DATABASE_URL: jdbc:postgresql://db:5432/artifactory
+      JF_SHARED_DATABASE_USERNAME: artifactory
+      JF_SHARED_DATABASE_PASSWORD: ${DB_PASSWORD:?use --env-file}
+    ports:
+      - '127.0.0.1:8081:8081'
+      - '127.0.0.1:8082:8082'
+    volumes:
+      - jcr:/var/opt/jfrog/artifactory
+      - ./.lab-local/master.key:/opt/jfrog/artifactory/var/etc/security/master.key:ro
+volumes:
+  pg:
+  jcr:
