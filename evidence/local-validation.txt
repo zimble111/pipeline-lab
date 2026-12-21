@@ -1,0 +1,27 @@
+Проверка (UTC): 2026-12-21 20:01:31
+Python 3.12.16
+All checks passed!
+....                                                                     [100%]
+4 passed in 0.12s
+YAML OK: .github/workflows/ci.yml
+YAML OK: docker-compose.deploy.yml
+YAML OK: docker-compose.jcr.yml
+YAML OK: docker-compose.staging.yml
+YAML OK: docker-compose.virtual.yml
+Shell OK: scripts/deploy.sh
+Shell OK: scripts/promotion.sh
+Shell OK: scripts/setup_jcr.sh
+Проверка: HTTP 200, версия 1.0.0, ожидалась 1.0.0, exit 0
+{"health": {"status": "ok"}, "app": {"channel": "release", "service": "release-lab", "version": "1.0.0"}}
+Проверка версии и health: 0.01 с
+Проверка: HTTP 200, версия 1.0.0, ожидалась 1.0.1, exit 1
+Smoke не пройден: ожидалась версия 1.0.1, получено {'channel': 'release', 'service': 'release-lab', 'version': '1.0.0'}
+Проверка: HTTP 500, версия 1.0.0, ожидалась 1.0.0, exit 1
+Smoke не пройден: /health не отвечает: HTTP Error 500: INTERNAL SERVER ERROR
+Проверка: HTTP 200, версия 1.0.1, ожидалась 1.0.1, exit 0
+{"health": {"status": "ok"}, "app": {"channel": "release", "service": "release-lab", "version": "1.0.1"}}
+Проверка версии и health: 0.01 с
+Проверка: HTTP 200, версия 1.0.0, ожидалась 1.0.0, exit 0
+{"health": {"status": "ok"}, "app": {"channel": "release", "service": "release-lab", "version": "1.0.0"}}
+Проверка версии и health: 0.01 с
+Последние 2 теста — смена процесса по версиям, не Docker-пруф отката.
