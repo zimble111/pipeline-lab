@@ -15,7 +15,8 @@ def test_health_returns_200():
 
 
 def test_release_metadata_can_become_visible():
-    client = make_app(version="1.0.1", channel="release").test_client()    payload = client.get("/").json
+    client = make_app(version="1.0.1", channel="release").test_client()
+    payload = client.get("/").json
     assert payload["channel"] == "release"
     assert payload["health_path"] == "/health"
 
