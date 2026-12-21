@@ -20,8 +20,7 @@
 
 Подтверждённые локальные проверки
 См. evidence/local-validation.txt. Все измерения в этом файле локальные.
-Они не заменяют удалённые прогоны, снимки GHCR/Artifactory и время отката
-реального контейнера. Способ получения доказательств — в README.
+Как воспроизвести проверки, описано в README.
 
 
 
@@ -40,7 +39,7 @@
 • CI на main: evidence/ci-validation.txt.
 • Docker Compose, локальная репетиция и GitHub Actions: evidence/docker-rehearsal-validation.txt.
 • Версии v1.0.0 и v1.0.1, digest GHCR и smoke: evidence/semver-validation.txt.
-• JFrog Container Registry: promotion двух версий, совпадение digest и откат: https://github.com/zimble111/pipeline-lab/blob/main/evidence/jfrog-promotion-validation.txt
-  Откат 0,87 с измерен после скачивания образа из release. Источник staging в этом прогоне — локальные сборки.
-• Отдельно проверена загрузка GHCR 1.0.0 через виртуальный Docker-репозиторий Artifactory: совпал digest, manifest.json появился в физическом кэше.
+• JFrog Container Registry: локальные сборки 1.0.0 и 1.0.1 продвинуты из staging в release с сохранением digest: https://github.com/zimble111/pipeline-lab/blob/main/evidence/jfrog-promotion-validation.txt
+  Откат с 1.0.1 на 1.0.0 занял 0,87 с, без учёта предварительной загрузки образа из release.
+• Загрузка GHCR 1.0.0 через виртуальный Docker-репозиторий Artifactory: digest совпал с GHCR, в физическом кэше появился manifest.json.
   https://github.com/zimble111/pipeline-lab/blob/main/evidence/jfrog-ghcr-cache-validation.txt
