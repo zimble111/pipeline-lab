@@ -43,3 +43,6 @@
   Откат с 1.0.1 на 1.0.0 занял 0,87 с, без учёта предварительной загрузки образа из release.
 • Загрузка GHCR 1.0.0 через виртуальный Docker-репозиторий Artifactory: digest совпал с GHCR, в физическом кэше появился manifest.json.
   https://github.com/zimble111/pipeline-lab/blob/main/evidence/jfrog-ghcr-cache-validation.txt
+
+Скриншоты к уроку 1
+Не сделаны два исторических скриншота: исходное состояние репозитория и красный прогон с ошибкой именно на шаге Trivy.
