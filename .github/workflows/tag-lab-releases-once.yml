@@ -19,7 +19,7 @@ jobs:
         run: |
           repo=zimble111/pipeline-lab
           release0=be47c83ec8bedf6327efabdf21d480774e934189
-          release1=d41e6ac2610926fa02e5ce7521780656d61775ca
+          release1=861e62b3874ec0bae6802f0abb5dfa91b0815e81
           for sha in "$release0" "$release1"; do
             [[ "$(gh run list --repo "$repo" --workflow ci.yml --branch main --commit "$sha" --json conclusion --jq 'any(.[]; .conclusion == "success")')" == true ]]
             gh api "repos/$repo/contents/.github/workflows/ci.yml?ref=$sha" --jq .content | base64 -d | grep '^  workflow_dispatch:'
