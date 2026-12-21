@@ -1,0 +1,19 @@
+Проверка двух версий и отката — Docker Compose без Artifactory
+
+Локальный прогон Windows — фактический вывод:
+Windows Docker local rehearsal; JFrog not exercised here
+initial: HTTP health=ok version=1.0.0 Compose+HTTP=0.83s
+update: HTTP health=ok version=1.0.1 Compose+HTTP=1.17s
+rollback: HTTP health=ok version=1.0.0 Compose+HTTP=1.20s
+
+GitHub Actions — успешный Docker-only release rehearsal:
+https://github.com/zimble111/pipeline-lab/actions/runs/50892191898/job/157091062233
+Обе версии собраны и прошли Trivy. Фактический вывод прогона:
+Negative smoke: observed HTTP 500 and exit 1.
+initial: Compose up + HTTP = 2.04 s (health=ok, версия 1.0.0)
+update: Compose up + HTTP = 0.63 s (health=ok, версия 1.0.1)
+rollback: Compose up + HTTP = 0.63 s (health=ok, версия 1.0.0)
+
+Граница проверки: эти два прогона подтверждают восстановление в Docker
+из локально собранного образа. Они не подтверждают скачивание из
+Artifactory, promotion staging → release или откат из Artifactory.
