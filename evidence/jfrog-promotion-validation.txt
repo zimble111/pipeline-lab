@@ -1,0 +1,29 @@
+JFrog Container Registry — проверка promotion и отката
+
+На локальном стенде JCR на Windows два локально собранных образа
+pipeline-lab загрузили в docker-staging-local. Для каждого тега вызов
+Docker Promotion API с copy=true вернул HTTP 200. Образы затем скачали
+из docker-release-local. RepoDigests проверены в обоих репозиториях:
+
+1.0.0: sha256:3693bf50d36824ace0d4134367cbacbda6535d152b646b8393f0dc2fe2bba590
+1.0.1: sha256:3645c24b5fcb1f8b60376beebac6da392bd3f4aa38d6260849125b7fc07a534f
+Для каждой версии digest в staging и release совпал.
+
+Первая попытка запуска выявила неверный внутренний порт 8080.
+В Dockerfile и Compose подтверждён внутренний порт 8000, после чего
+проброс порта исправили. Контейнеры последовательно запустили через
+Docker run --pull never с уже скачанными образами release по digest:
+
+initial: HTTP health=ok version=1.0.0 elapsed=0.64s
+update: HTTP health=ok version=1.0.1 elapsed=0.9s
+rollback: HTTP health=ok version=1.0.0 elapsed=0.87s
+
+Время включает запуск контейнера и HTTP-проверки, но не включает
+предварительно подтверждённый pull из release. Этот замер сделан
+через Docker run, а не через Compose. Подтверждён откат к 1.0.0
+из образа, предварительно полученного из release-репозитория.
+
+Входом в staging были локальные сборки. Их digest не следует
+сравнивать с digest публикации в GHCR из semver-validation.txt.
+Скачивание из GHCR через Artifactory remote-кэш и публикация
+тега v1.0.1 на GitHub в этом прогоне не подтверждены.
