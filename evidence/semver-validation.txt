@@ -1,22 +1,27 @@
-SemVer и GitHub Container Registry: подтверждённая версия 1.0.0
+SemVer и GitHub Container Registry: версии 1.0.0 и 1.0.1
 
-Тег Git: v1.0.0 на коммите be47c83ec8bedf6327efabdf21d480774e934189
-https://github.com/zimble111/pipeline-lab/tree/refs/tags/v1.0.0
-Успешный прогон CI: https://github.com/zimble111/pipeline-lab/actions/runs/50900145780
-
+v1.0.0 — Git-коммит be47c83ec8bedf6327efabdf21d480774e934189
+Тег: https://github.com/zimble111/pipeline-lab/tree/refs/tags/v1.0.0
+Успешный CI: https://github.com/zimble111/pipeline-lab/actions/runs/50900145780
 Образ ghcr.io/zimble111/pipeline-lab:1.0.0 прошёл Trivy и опубликован.
 Digest: sha256:e9308c27509890f94ea075e1e9425e600bc71282e0b6d695eb9d9a329e79cd30
 Шаг публикации: https://github.com/zimble111/pipeline-lab/actions/runs/50900145780/job/157118426672
-
-Smoke скачал образ по digest и подтвердил HTTP-ответ:
+Smoke после pull по digest подтвердил HTTP-ответ:
 {"health":{"status":"ok"},"app":{"channel":"release","service":"release-lab","version":"1.0.0"}}
 Проверка заняла 0,06 с:
 https://github.com/zimble111/pipeline-lab/actions/runs/50900145780/job/157119183337
 
-Коммит для 1.0.1: 861e62b3874ec0bae6802f0abb5dfa91b0815e81
-На main прошли проверки, в релизном ответе появился health_path:
-https://github.com/zimble111/pipeline-lab/actions/runs/50899689575
-Тег v1.0.1 есть в локальном Git; в удалённом репозитории и GHCR
-этот релиз не подтверждён. Видимость GHCR не изменялась.
-Этот прогон не проверял Artifactory; репетиция Docker описана отдельно
-в evidence/docker-rehearsal-validation.txt.
+v1.0.1 — Git-коммит 861e62b3874ec0bae6802f0abb5dfa91b0815e81
+Тег: https://github.com/zimble111/pipeline-lab/tree/refs/tags/v1.0.1
+Успешный CI по push тега: https://github.com/zimble111/pipeline-lab/actions/runs/50906642935
+Образ ghcr.io/zimble111/pipeline-lab:1.0.1 прошёл Trivy и опубликован.
+Digest: sha256:59c49269b902fcf2316e7348a165882598a93a3c26c51eb12ef876f315ed9eb7
+Анонимный запрос манифеста GHCR вернул HTTP 200 и указанный digest.
+Smoke после pull по digest подтвердил HTTP-ответ и новый health_path:
+{"health":{"status":"ok"},"app":{"channel":"release","health_path":"/health","service":"release-lab","version":"1.0.1"}}
+Проверка заняла 0,27 с:
+https://github.com/zimble111/pipeline-lab/actions/runs/50906642935/job/157141168677
+
+Видимость пакета GHCR при выпуске не менялась.
+Эти прогоны подтверждают выпуск и проверку образов в GHCR,
+но не измеряют promotion, откат через Artifactory или его remote-кэш.
