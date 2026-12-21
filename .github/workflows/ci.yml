@@ -1,0 +1,129 @@
+name: pipeline-lab
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            app/requirements.txt
+            app/requirements-dev.txt
+      - run: python -m pip install -r app/requirements-dev.txt
+      - run: ruff check app scripts
+      - run: cd app && python -m pytest -q
+
+  image:
+    needs: quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      immutable-image: ${{ steps.publish.outputs.ref }}
+      version: ${{ steps.details.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - id: details
+        name: Determine image and version
+        env:
+          REPO: ${{ github.repository }}
+          REV: ${{ github.sha }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          echo "image=ghcr.io/${REPO,,}" >> "$GITHUB_OUTPUT"
+          if [[ "$REF_TYPE" == tag ]]; then
+            [[ "$REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            echo "version=${REF_NAME#v}" >> "$GITHUB_OUTPUT"
+            echo "channel=release" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=$REV" >> "$GITHUB_OUTPUT"
+            echo "channel=" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ${{ steps.details.outputs.image }}
+          flavor: latest=false
+          tags: |
+            type=sha,format=long
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: app
+          load: true
+          provenance: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            APP_VERSION=${{ steps.details.outputs.version }}
+            APP_CHANNEL=${{ steps.details.outputs.channel }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ steps.details.outputs.image }}:sha-${{ github.sha }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+          exit-code: '1'
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: publish
+        name: Publish the scanned image
+        env:
+          IMAGE: ${{ steps.details.outputs.image }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+          REV: ${{ github.sha }}
+        shell: bash
+        run: |
+          pushed="$(docker push "$IMAGE:sha-$REV")"
+          printf '%s\n' "$pushed"
+          digest="$(sed -nE 's/^.*digest: (sha256:[0-9a-f]{64}).*$/\1/p' <<<"$pushed" | tail -n 1)"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "ref=$IMAGE@$digest" >> "$GITHUB_OUTPUT"
+          while IFS= read -r tag; do
+            if [[ -n "$tag" && "$tag" != "$IMAGE:sha-$REV" ]]; then docker push "$tag"; fi
+          done <<<"$TAGS"
+
+  smoke:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      REF: ${{ needs.image.outputs.immutable-image }}
+      VERSION: ${{ needs.image.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: docker pull "$REF"
+      - run: docker run -d --name lab-smoke -p 127.0.0.1:8080:8000 "$REF"
+      - run: python scripts/check_http.py http://127.0.0.1:8080 "$VERSION"
+      - if: failure()
+        run: docker logs lab-smoke || true
+      - if: always()
+        run: docker rm -f lab-smoke || true
