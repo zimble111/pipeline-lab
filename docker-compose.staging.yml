@@ -1,0 +1,6 @@
+name: lab-staging
+services:
+  app:
+    image: ${ARTIFACTORY_DOCKER:-localhost:8081}/docker-staging-local/pipeline-lab:${RELEASE_VERSION:?set RELEASE_VERSION}
+    ports:
+      - '127.0.0.1:8083:8000'
