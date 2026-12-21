@@ -45,4 +45,8 @@
   https://github.com/zimble111/pipeline-lab/blob/main/evidence/jfrog-ghcr-cache-validation.txt
 
 Скриншоты к уроку 1
+• Успешный прогон GitHub Actions: https://github.com/zimble111/pipeline-lab/blob/main/evidence/screenshots/actions-success.png
+• Теги 1.0.0 и 1.0.1 в GHCR: https://github.com/zimble111/pipeline-lab/blob/main/evidence/screenshots/ghcr-versions.png
+• Вывод локального прогона Docker Compose в PNG: https://github.com/zimble111/pipeline-lab/blob/main/evidence/screenshots/compose-curl-output.png
+  Сервис запущен, GET / вернул версию 1.0.0, GET /health вернул status=ok. Оба запроса вернули HTTP 200.
 Не сделаны два исторических скриншота: исходное состояние репозитория и красный прогон с ошибкой именно на шаге Trivy.
