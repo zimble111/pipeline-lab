@@ -1,0 +1,116 @@
+name: Docker-only release rehearsal
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-rehearsal.yml']
+permissions:
+  contents: read
+
+jobs:
+  rehearsal:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build versions 1.0.0 and 1.0.1
+        run: |
+          for version in 1.0.0 1.0.1; do
+            docker build --build-arg APP_VERSION="$version" --build-arg APP_CHANNEL=rehearsal \
+              -t "lab-rehearsal:$version" app
+          done
+      - name: Trivy for 1.0.0
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: lab-rehearsal:1.0.0
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+          exit-code: '1'
+      - name: Trivy for 1.0.1
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: lab-rehearsal:1.0.1
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+          exit-code: '1'
+      - name: Prove HTTP 500, two deployed versions, and timed rollback
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp="$(mktemp -d)"
+          cleanup() {
+            LAB_VERSION=1.0.0 docker compose -p release-rehearsal -f "$temp/compose.yml" down >/dev/null 2>&1 || true
+            docker rm -f release-rehearsal-fault >/dev/null 2>&1 || true
+            rm -rf "$temp"
+          }
+          trap cleanup EXIT
+          cat >"$temp/compose.yml" <<'YAML'
+          services:
+            app:
+              image: lab-rehearsal:${LAB_VERSION:?set version}
+              ports: ['127.0.0.1:18080:8000']
+          YAML
+          cat >"$temp/fault.py" <<'PY'
+          from service import make_app
+
+          def make_faulty_app():
+              app = make_app()
+              app.view_functions["health"] = lambda: ({"status": "ok"}, 500)
+              return app
+          PY
+          {
+            echo 'Scope: GitHub runner Docker only; no registry push, Artifactory, or promotion.'
+            docker image inspect --format '{{.Id}} {{json .RepoTags}}' lab-rehearsal:1.0.0 lab-rehearsal:1.0.1
+            docker run -d --name release-rehearsal-fault \
+              --mount "type=bind,source=$temp/fault.py,target=/srv/fault.py,readonly" \
+              -p 127.0.0.1:18081:8000 lab-rehearsal:1.0.1 \
+              python -m gunicorn --no-control-socket --bind 0.0.0.0:8000 'fault:make_faulty_app()'
+            set +e
+            fault_output="$(python scripts/check_http.py http://127.0.0.1:18081 1.0.1 2>&1)"
+            fault_status=$?
+            set -e
+            printf '%s\n' "$fault_output"
+            if [[ "$fault_status" != 1 || "$fault_output" != *"HTTP 500"* ]]; then
+              echo "Expected intentional HTTP 500 and smoke exit 1; received exit $fault_status." >&2
+              docker logs release-rehearsal-fault >&2 || true
+              exit 1
+            fi
+            echo 'Negative smoke: observed HTTP 500 and exit 1.'
+            python - "$temp/compose.yml" <<'PY'
+          import os
+          import subprocess
+          import sys
+          import time
+
+          compose = ["docker", "compose", "-p", "release-rehearsal", "-f", sys.argv[1]]
+          for name, version in (("initial", "1.0.0"), ("update", "1.0.1"),
+                                ("rollback", "1.0.0")):
+              env = {**os.environ, "LAB_VERSION": version}
+              started = time.monotonic()
+              print(f"=== {name} {version} ===", flush=True)
+              def run(command):
+                  budget = max(0.01, 60 - (time.monotonic() - started))
+                  subprocess.run(command, env=env, check=True, timeout=budget)
+              run([*compose, "up", "-d", "--force-recreate", "--no-build", "--pull", "never"])
+              run([sys.executable, "scripts/check_http.py", "http://127.0.0.1:18080", version])
+              elapsed = time.monotonic() - started
+              print(f"{name}: Compose up + HTTP = {elapsed:.2f} s", flush=True)
+              if elapsed >= 60:
+                  sys.exit(f"{name} exceeded 60 seconds")
+              subprocess.run([*compose, "ps"], env=env, check=True, timeout=15)
+          PY
+          } 2>&1 | tee release-rehearsal.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: docker-only-release-rehearsal
+          path: release-rehearsal.log
+          if-no-files-found: ignore
+          retention-days: 7
