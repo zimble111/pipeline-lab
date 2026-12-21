@@ -1,0 +1,16 @@
+Проверка загрузки GHCR через кэш Artifactory
+
+На локальном JFrog Container Registry (Windows) виртуальный Docker-репозиторий docker включал только удалённый репозиторий docker-ghcr, настроенный на https://ghcr.io.
+
+Команда проверки:
+docker pull 127.0.0.1:18081/docker/zimble111/pipeline-lab:1.0.0
+
+Загрузка завершилась успешно. Digest:
+sha256:e9308c27509890f94ea075e1e9425e600bc71282e0b6d695eb9d9a329e79cd30
+Он совпадает с digest манифеста того же тега в GHCR, полученным анонимным HEAD-запросом.
+
+API хранилища Artifactory подтвердил наличие манифеста в физическом кэше:
+docker-ghcr-cache/zimble111/pipeline-lab/1.0.0/manifest.json
+Прямого Docker pull из GHCR до этой проверки не было: к GHCR обращались только с анонимным HEAD-запросом. Видимость GHCR не менялась. Временный файл учётных данных Docker после проверки отсутствовал.
+
+Это отдельная проверка pull-through и наполнения remote-кэша для 1.0.0. В прогоне promotion staging → release и отката использовали локальные сборки, не образы GHCR (см. jfrog-promotion-validation.txt).
