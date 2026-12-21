@@ -1,0 +1,21 @@
+Сквозной CI/CD: от коммита до отката
+Условия: https://github.com/vladoky/pipeline-lab-students
+Репозиторий для проверки: https://github.com/zimble111/pipeline-lab
+
+Реализация
+• Flask отвечает на GET / и GET /health.
+• GitHub Actions: Ruff → pytest → Buildx → Trivy → GHCR → smoke.
+• Кэш pip учитывает оба requirements; кэш слоёв хранит GitHub Actions.
+• main публикует latest и sha-<SHA>; теги vX.Y.Z — X.Y.Z и sha-<SHA>.
+• Smoke требует HTTP 200 и точную версию. Образ берётся по digest,
+  а не по latest, который мог измениться между задачами.
+• Artifactory: GHCR → virtual → staging → проверка → release.
+• Скрипт отката измеряет pull + пересоздание контейнера + проверку HTTP.
+
+Подтверждённые локальные проверки
+См. evidence/local-validation.txt. Все измерения в этом файле локальные.
+Они не заменяют удалённые прогоны, снимки GHCR/Artifactory и время отката
+реального контейнера. Способ получения доказательств — в README.
+
+Диагностика официального сломанного workflow — diagnostic/README.md.
+Секреты и учётные данные в репозиторий не добавляются.
