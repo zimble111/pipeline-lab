@@ -3,6 +3,8 @@
 Репозиторий для проверки: https://github.com/zimble111/pipeline-lab
 
 
+
+
 Реализация
 • Flask отвечает на GET / и GET /health.
 • GitHub Actions: Ruff → pytest → Buildx → Trivy → GHCR → smoke.
@@ -14,14 +16,22 @@
 • Скрипт отката измеряет pull + пересоздание контейнера + проверку HTTP.
 
 
+
+
 Подтверждённые локальные проверки
 См. evidence/local-validation.txt. Все измерения в этом файле локальные.
 Они не заменяют удалённые прогоны, снимки GHCR/Artifactory и время отката
 реального контейнера. Способ получения доказательств — в README.
 
 
+
+
 Диагностика официального сломанного workflow — diagnostic/README.md.
 Секреты и учётные данные в репозиторий не добавляются.
+
+
+
+
 
 
 
@@ -32,4 +42,5 @@
 • Версии v1.0.0 и v1.0.1, digest GHCR и smoke: evidence/semver-validation.txt.
 • JFrog Container Registry: promotion двух версий, совпадение digest и откат: https://github.com/zimble111/pipeline-lab/blob/main/evidence/jfrog-promotion-validation.txt
   Откат 0,87 с измерен после скачивания образа из release. Источник staging в этом прогоне — локальные сборки.
-  Скачивание из GHCR через Artifactory remote-кэш в этом прогоне не подтверждено.
+• Отдельно проверена загрузка GHCR 1.0.0 через виртуальный Docker-репозиторий Artifactory: совпал digest, manifest.json появился в физическом кэше.
+  https://github.com/zimble111/pipeline-lab/blob/main/evidence/jfrog-ghcr-cache-validation.txt
