@@ -19,3 +19,12 @@
 
 Диагностика официального сломанного workflow — diagnostic/README.md.
 Секреты и учётные данные в репозиторий не добавляются.
+
+
+Дополнительные подтверждённые прогоны
+• CI на main: evidence/ci-validation.txt.
+• Docker Compose, локальная репетиция и GitHub Actions: evidence/docker-rehearsal-validation.txt.
+• Версия v1.0.0, digest GHCR и smoke: evidence/semver-validation.txt.
+• JFrog Container Registry: promotion двух версий, совпадение digest и откат: https://github.com/zimble111/pipeline-lab/blob/main/evidence/jfrog-promotion-validation.txt
+  Откат 0,87 с измерен после скачивания образа из release. Источник staging в этом прогоне — локальные сборки.
+  Скачивание через GHCR remote-кэш и публикация Git-тега v1.0.1 не подтверждены.
